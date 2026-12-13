@@ -1,0 +1,76 @@
+Q.1) Display all the files from current directory whose size is greater that n Bytes Where n is accept from user [10 Marks ]
+#include <stdio.h>
+#include <dirent.h>
+#include <sys/stat.h>
+int main()
+{
+DIR *dir;
+struct dirent *entry;
+struct stat st;
+long n;
+int count = 0;
+printf("Enter size in bytes: ");
+scanf("%ld", &n);
+dir = opendir(".");
+if (dir == NULL)
+{
+perror("opendir");
+return 1;
+}
+while ((entry = readdir(dir)) != NULL)
+{
+if (stat(entry->d_name, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > n)
+{
+printf("%s : %ld bytes\n", entry->d_name, (long)st.st_size);
+count++;
+}
+}
+printf("Total files: %d\n", count);
+closedir(dir);
+return 0;
+}
+Q.2) Write a C program which creates a child process to run linux/ unix command or any user defined program. The parent process set the signal handler for death of child signal and Alarm signal. If a child process does not complete its execution in 5 second then parent process kills child process
+#include <stdio.h>
+#include <unistd.h>
+#include <signal.h>
+#include <stdlib.h>
+#include <sys/wait.h>
+pid_t pid;
+void handler(int sig)
+{
+if (sig == SIGALRM)
+{
+printf("\nChild process taking more than 5 seconds. Killing child...\n");
+kill(pid, SIGKILL);
+}
+else if (sig == SIGCHLD)
+{
+printf("\nChild process terminated.\n");
+}
+}
+int main()
+{
+int status;
+pid = fork();
+if (pid < 0)
+{
+perror("fork");
+return 1;
+}
+if (pid == 0)
+{
+execlp("sleep", "sleep", "10", NULL);
+perror("execlp");
+exit(1);
+}
+signal(SIGALRM, handler);
+signal(SIGCHLD, handler);
+alarm(5);
+waitpid(pid, &status, 0);
+alarm(0);
+if (WIFSIGNALED(status))
+printf("Child killed by signal %d\n", WTERMSIG(status));
+else if (WIFEXITED(status))
+printf("Child exit status: %d\n", WEXITSTATUS(status));
+return 0;
+}

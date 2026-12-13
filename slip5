@@ -1,0 +1,73 @@
+Q.1) Read the current directory and display the name of the files, no of files in current directory [10 Marks ]
+#include <stdio.h>
+#include <dirent.h>
+int main()
+{
+DIR *dir;
+struct dirent *entry;
+int count = 0;
+dir = opendir(".");
+if (dir == NULL)
+{
+perror("opendir");
+return 1;
+}
+printf("Files in Current Directory:\n");
+while ((entry = readdir(dir)) != NULL)
+{
+if (entry->d_name[0] != '.')
+{
+printf("%s\n", entry->d_name);
+count++;
+}
+}
+printf("Total Number of Files: %d\n", count);
+closedir(dir);
+return 0;
+}
+Q.2) Write a C program to create an unnamed pipe. The child process will write following three messages to pipe and parent process display it.
+Message1 = “Hello World”
+Message2 = “Hello SPPU”
+Message3 = “Linux is Funny”
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+#include <stdlib.h>
+int main()
+{
+int fd[2];
+char buffer[100];
+if (pipe(fd) == -1)
+{
+perror("pipe");
+return 1;
+}
+pid_t pid = fork();
+if (pid < 0)
+{
+perror("fork");
+return 1;
+}
+if (pid == 0)
+{
+close(fd[0]);
+write(fd[1], "Hello World\n", 12);
+write(fd[1], "Hello SPPU\n", 11);
+write(fd[1], "Linux is Funny\n", 15);
+close(fd[1]);
+exit(0);
+}
+else
+{
+close(fd[1]);
+int n;
+while ((n = read(fd[0], buffer, sizeof(buffer) - 1)) > 0)
+{
+buffer[n] = '\0';
+printf("%s", buffer);
+}
+close(fd[0]);
+wait(NULL);
+}
+return 0;
+}

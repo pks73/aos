@@ -1,0 +1,99 @@
+Q.1) Display all the files from current directory which are created in particular month [10
+#include <stdio.h>
+#include <dirent.h>
+#include <sys/stat.h>
+#include <time.h>
+int main()
+{
+DIR *dir;
+struct dirent *entry;
+struct stat st;
+struct tm *tm_info;
+int month, found = 0;
+printf("Enter month (1-12): ");
+scanf("%d", &month);
+if (month < 1 || month > 12)
+{
+printf("Invalid month\n");
+return 1;
+}
+dir = opendir(".");
+if (dir == NULL)
+{
+perror("opendir");
+return 1;
+}
+while ((entry = readdir(dir)) != NULL)
+{
+if (stat(entry->d_name, &st) == 0 && S_ISREG(st.st_mode))
+{
+tm_info = localtime(&st.st_mtime);
+if (tm_info->tm_mon + 1 == month)
+{
+printf("%s\n", entry->d_name);
+found = 1;
+}
+}
+}
+if (!found)
+printf("No files found for this month\n");
+closedir(dir);
+return 0;
+}
+Q.2) Write a C program which create a child process which catch a signal sighup, sigint and sigquit. The Parent process send a sighup or sigint signal after every 3 seconds, at the end of 30 second parent send sigquit signal to child and child terminates my displaying message “My DADDY has Killed me!!!”.
+#include <stdio.h>
+#include <unistd.h>
+#include <signal.h>
+#include <stdlib.h>
+#include <sys/wait.h>
+void handler(int sig)
+{
+if (sig == SIGQUIT)
+{
+printf("\nMy DADDY has Killed me!!!\n");
+fflush(stdout);
+exit(0);
+}
+else if (sig == SIGHUP)
+{
+printf("Child caught SIGHUP signal\n");
+}
+else if (sig == SIGINT)
+{
+printf("Child caught SIGINT signal\n");
+}
+}
+int main()
+{
+pid_t pid;
+int i;
+pid = fork();
+if (pid < 0)
+{
+perror("fork");
+return 1;
+}
+if (pid == 0)
+{
+signal(SIGHUP, handler);
+signal(SIGINT, handler);
+signal(SIGQUIT, handler);
+while (1)
+pause();
+}
+else
+{
+for (i = 1; i <= 9; i++)
+{
+sleep(3);
+if (i % 2 == 0)
+kill(pid, SIGINT);
+else
+kill(pid, SIGHUP);
+}
+kill(pid, SIGQUIT);
+wait(NULL);
+printf("Parent: Child process terminated\n");
+}
+return 0;
+}
